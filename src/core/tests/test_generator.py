@@ -556,12 +556,56 @@ def test_start_safety_car_runs_the_procedure(generator, mocker):
     assert generator.ui_events.get_nowait() == StateChanged(GeneratorState.SAFETY_CAR_DEPLOYED)
     assert generator.state == GeneratorState.SAFETY_CAR_DEPLOYED
     assert generator.total_sc_events == 1
-    assert generator.last_sc_time is not None
+    assert generator.last_restart_time is not None
     assert generator.lap_at_sc == max(RACING_FRAME["telemetry"]["CarIdxLap"])
     send_wave_arounds.assert_called_once()
     send_pacelaps.assert_called_once()
     split_classes.assert_called_once()
     wait_for_green_flag.assert_called_once_with(require_race_session=False)
+
+
+def test_min_time_between_safety_cars_counts_from_the_restart(generator, mocker):
+    """Regression for #49: the gap was measured from the yellow, not from the green flag after it."""
+    generator.ir = FakeIRSDK(RACING_FRAME)
+    generator.ir.startup()
+    mocker.patch.object(generator.drivers, "update", create=True)
+    mocker.patch.object(generator, "_send_wave_arounds", return_value=True)
+    mocker.patch.object(generator, "_send_pacelaps", return_value=True)
+    mocker.patch.object(generator, "_split_classes", return_value=True)
+    mocker.patch("time.sleep", return_value=None)
+
+    # The safety car is thrown at t=1000 and the green flag comes out 5 minutes later
+    clock = {"now": 1000.0}
+    mocker.patch("time.time", side_effect=lambda: clock["now"])
+
+    def green_flag_after_five_minutes(require_race_session=True):
+        clock["now"] += 300.0
+
+    mocker.patch.object(generator, "_wait_for_green_flag", side_effect=green_flag_after_five_minutes)
+
+    generator._start_safety_car()
+
+    assert generator.last_restart_time == 1300.0
+
+
+@pytest.mark.parametrize("minutes_since_restart, detects", [(2.0, False), (4.0, True)])
+def test_loop_waits_min_time_after_the_restart(generator, mocker, minutes_since_restart, detects):
+    configure(generator, min_time_between_safety_cars_minutes=3.0)
+    now = 10_000.0
+    mocker.patch("time.time", return_value=now)
+    mocker.patch("time.sleep", return_value=None)
+    generator.start_time = now - 3600.0
+    generator.last_restart_time = now - minutes_since_restart * 60
+    mocker.patch.object(generator, "_wait_for_green_flag")
+    mocker.patch.object(generator, "_is_shutting_down", side_effect=[False, True])
+    mocker.patch.object(generator.drivers, "update", create=True)
+    generator.detector = Mock()
+    generator.threshold_checker = Mock()
+    generator.threshold_checker.threshold_met.return_value = False
+
+    generator._loop()
+
+    assert generator.detector.detect.called == detects
 
 
 class TestSendPacelaps:

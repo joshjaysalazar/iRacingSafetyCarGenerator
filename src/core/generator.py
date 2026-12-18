@@ -147,7 +147,7 @@ class Generator:
         logger.debug(f"Initializing the state variables.")
         self.start_time = None
         self.total_sc_events = 0
-        self.last_sc_time = None
+        self.last_restart_time = None
         self.total_random_sc_events = 0
         self.lap_at_sc = None
         self.current_lap_under_sc = None
@@ -388,9 +388,9 @@ class Generator:
                 if time.time() - self.start_time > end_minute * 60:
                     break
 
-                # If it hasn't been long enough since the last event, wait
-                if self.last_sc_time is not None:
-                    if time.time() - self.last_sc_time < min_time * 60:
+                # If it hasn't been long enough since the restart after the last safety car, wait
+                if self.last_restart_time is not None:
+                    if time.time() - self.last_restart_time < min_time * 60:
                         time.sleep(1)
                         continue
 
@@ -573,9 +573,6 @@ class Generator:
         # Increment the total safety car events
         self.total_sc_events += 1
 
-        # Set the last safety car time
-        self.last_sc_time = time.time()
-
         # Set the lap at yellow flag
         self.lap_at_sc = max(self.ir["CarIdxLap"])
 
@@ -622,6 +619,9 @@ class Generator:
 
         # Wait for the green flag to be displayed
         self._wait_for_green_flag(require_race_session=False)
+
+        # The minimum time between safety cars counts from this restart, not from the yellow
+        self.last_restart_time = time.time()
 
     def _wait_for_green_flag(self, require_race_session=True):
         """Wait for the green flag to be displayed.
