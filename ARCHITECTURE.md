@@ -569,7 +569,7 @@ while not shutdown_event.is_set() and total_sc_events < max_events:
     ├─► Check eligibility window
     │   ├─ Time >= detection_start_minute?
     │   ├─ Time <= detection_end_minute?
-    │   └─ Time since last SC >= min_time_between?
+    │   └─ Time since the restart after the last SC >= min_time_between?
     │
     ├─► detector.detect()
     │   ├─ detector_state ← DetectorState(time, lap, counts)
@@ -609,7 +609,6 @@ _start_safety_car(message)
 │
 ├─ Update state:
 │   ├─ total_sc_events += 1
-│   ├─ last_sc_time ← current_time
 │   ├─ lap_at_sc ← max(CarIdxLap)  # Current lap number
 │   └─ State: MONITORING_FOR_INCIDENTS → SAFETY_CAR_DEPLOYED
 │
@@ -656,6 +655,7 @@ After wave arounds and pace laps sent:
 └─► _wait_for_green_flag(require_race_session=False)
     ├─ Wait for green flag
     ├─ State: SAFETY_CAR_DEPLOYED → MONITORING_FOR_INCIDENTS
+    ├─ last_restart_time ← current_time  # min_time_between counts from here
     └─ Resume detection loop
 ```
 

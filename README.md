@@ -90,7 +90,7 @@ These settings define when safety cars are allowed to be deployed during a race.
 | **Maximum safety cars**      | Maximum number of safety car deployments allowed during the entire race.        |
 | **Earliest possible minute** | Earliest time (in minutes after race start) a safety car can be deployed.       |
 | **Latest possible minute**   | Latest time (in minutes after race start) a safety car can be deployed.         |
-| **Minimum minutes between**  | Minimum time interval that must pass before another safety car can be deployed. |
+| **Minimum minutes between**  | Minimum time after the restart (green flag) of the last safety car before another safety car can be deployed. |
 
 ### Safety Car Procedures
 
